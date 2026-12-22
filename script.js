@@ -33,9 +33,9 @@ window.addEventListener('orientationchange', checkOrientation);
 window.addEventListener('resize', checkOrientation);
 
 // Sons
-const jumpSound = new Audio('./maro-jump-sound-effect_1.mp3');
+const jumpSound = new Audio('./mp3/maro-jump-sound-effect_1.mp3');
 jumpSound.volume = 1.0;
-const gameOverSound = new Audio('./mp3/mario-bros.mp3');
+const gameOverSound = new Audio('./mp3/mario_game_over_sms.mp3');
 
 // Música de fundo
 const backgroundMusic = new Audio('./mp3/mario_3.mp3');
@@ -43,12 +43,18 @@ backgroundMusic.loop = true;
 backgroundMusic.volume = 1.0;
 
 // Som de mudança de fase
-const faseSound = new Audio('./mp3/super-mario-64-yahoo-sound.mp3');
+const faseSound = new Audio('./mp3/mario-yahoo.mp3');
 faseSound.volume = 1.0;
+
+// O navegador pode recusar um som antes da primeira interação; o jogo segue sem ele
+const tocarSom = (som) => {
+    som.currentTime = 0;
+    som.play().catch(() => {});
+};
 
 // Inicia a música após a primeira interação do usuário
 const iniciarMusica = () => {
-    backgroundMusic.play();
+    if (pontosAtivos) tocarSom(backgroundMusic);
     document.removeEventListener('keydown', iniciarMusica);
     document.removeEventListener('click', iniciarMusica);
     document.removeEventListener('touchstart', iniciarMusica);
@@ -59,10 +65,9 @@ document.addEventListener('touchstart', iniciarMusica);
 
 // Pular
 const jump = () => {
-    if (!mario.classList.contains('jump')) {
+    if (pontosAtivos && !mario.classList.contains('jump')) {
         mario.classList.add('jump');
-        jumpSound.currentTime = 0;
-        jumpSound.play();
+        tocarSom(jumpSound);
 
         setTimeout(() => {
             mario.classList.remove('jump');
@@ -104,7 +109,8 @@ const atualizarClima = () => {
 // Ajustar velocidade do cano conforme fase (suave)
 const ajustarVelocidadeDoCano = () => {
     const novaDuracao = Math.max(0.6, 1.5 - (fase - 1) * 0.1);
-    pipe.style.setProperty("--pipe-speed", `${novaDuracao}s`);
+    // Mudar a duração no meio da animação faria o cano pular de lugar; mudar o ritmo não
+    pipe.getAnimations().forEach((animacao) => animacao.updatePlaybackRate(1.5 / novaDuracao));
 };
 
 const atualizarPontuacao = () => {
@@ -124,8 +130,7 @@ const atualizarPontuacao = () => {
         ajustarVelocidadeDoCano();
 
         // toca o som da fase
-        faseSound.currentTime = 0;
-        faseSound.play();
+        tocarSom(faseSound);
     }
 
     // ULTRA RÁPIDO: pontuação sobe a cada 5ms no início, ainda mais rápido depois
@@ -152,7 +157,7 @@ const loop = setInterval(() => {
 
         clearInterval(loop);
         pontosAtivos = false;
-        gameOverSound.play();
+        tocarSom(gameOverSound);
 
         // Pausar música de fundo ao morrer
         backgroundMusic.pause();
